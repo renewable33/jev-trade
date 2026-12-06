@@ -161,7 +161,7 @@ function livePage(): string {
     const table = (cols, rows) => rows.length ? "<table><thead><tr>" + cols.map((c) => "<th>" + c + "</th>").join("") + "</tr></thead><tbody>" + rows.join("") + "</tbody></table>" : "<p>None yet</p>";
     async function pull() {
       const book = await (await fetch("/binance")).json();
-      document.getElementById("note").textContent = book.error || "5x · 0.01 ETHUSDT · separate from the paper book";
+      document.getElementById("note").textContent = book.error || "5x · 0.015 ETHUSDT · separate from the paper book";
       const p = book.position;
       document.getElementById("pos").innerHTML = table(["Side", "Size", "Entry", "Mark", "Lev", "Unrealized"], [
         "<tr><td class='" + sideClass(p.side) + "'>" + p.side + "</td><td>" + p.size + "</td><td>" + p.entry + "</td><td>" + p.mark + "</td><td>" + p.leverage + "x</td><td>" + usd(p.unrealized) + "</td></tr>"

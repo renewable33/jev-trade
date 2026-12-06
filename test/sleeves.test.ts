@@ -19,6 +19,7 @@ test("loadSleeves follows HL_COINS", () => {
     const sleeves = loadSleeves();
     expect(sleeves.map((s) => s.coin)).toEqual(["BTC", "ETH"]);
     expect(sleeves[0]!.label).toBe("BTC");
+    expect(sleeves[1]!.label).toBe("ETHUSDT");
     expect(sleeves[1]!.pair).toBe("ETH-USD");
   } finally {
     if (prev == null) delete process.env.HL_COINS;

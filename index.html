@@ -178,7 +178,7 @@
         const b = BOOK[c];
         const u = mark ? upnl(b, mark) : 0;
         return `<button class="sleeve${c === coin ? " on" : ""}" data-c="${c}" type="button">
-          <div class="n">${c}</div>
+          <div class="n">${c === "ETH" ? "ETHUSDT" : c}</div>
           <div class="p">${mark ? px(mark) : "—"}</div>
           <div class="m ${u < 0 ? "neg" : "pos"}">${sideOf(b.sz)} ${b.lev}x</div>
         </button>`;
@@ -227,7 +227,7 @@
             const mark = mids[c];
             const u = mark ? upnl(b, mark) : 0;
             const s = sideOf(b.sz);
-            return `<tr><td>${c}</td><td class="${s === "SHORT" ? "short" : "long"}">${s}</td><td>${Math.abs(b.sz)}</td><td>${px(b.entry)}</td><td>${mark ? px(mark) : "—"}</td><td class="${u < 0 ? "neg" : "pos"}">${usd(u)}</td><td>${b.lev}x</td></tr>`;
+            return `<tr><td>${c === "ETH" ? "ETHUSDT" : c}</td><td class="${s === "SHORT" ? "short" : "long"}">${s}</td><td>${Math.abs(b.sz)}</td><td>${px(b.entry)}</td><td>${mark ? px(mark) : "—"}</td><td class="${u < 0 ? "neg" : "pos"}">${usd(u)}</td><td>${b.lev}x</td></tr>`;
           }).join("")
         }</tbody></table>`;
         return;

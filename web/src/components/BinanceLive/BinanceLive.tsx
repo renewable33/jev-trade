@@ -55,7 +55,7 @@ export default function BinanceLive({ api }: { api: string }) {
     <section className={styles.wrap} aria-label="Binance ETHUSDT live">
       <div className={styles.bar}>
         <h2>Binance ETHUSDT</h2>
-        <span>{book.error ?? "Live · 5x · 0.01 · not the paper book"}</span>
+        <span>{book.error ?? "Live · 5x · 0.015 · not the paper book"}</span>
       </div>
       <div className={styles.grid}>
         <div>

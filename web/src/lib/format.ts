@@ -15,6 +15,12 @@ export function displayCoin(coin: string | null | undefined): string {
   return coin || "BTC";
 }
 
+/** Paper book name. ETH is shown as the Binance symbol. */
+export function paperMarket(coin: string | null | undefined, label?: string | null): string {
+  if ((coin || "").toUpperCase() === "ETH" || label === "ETHUSDT") return "ETHUSDT";
+  return label || displayCoin(coin);
+}
+
 /** Price with decimals that fit BTC (~1) and ETH (~2). */
 export function fmtPrice(n: number | null | undefined): string {
   const v = safe(n);

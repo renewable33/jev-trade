@@ -1,7 +1,7 @@
 "use client";
 
 import type { BlockEvent, SleeveMeta } from "@/lib/types";
-import { displayCoin, fmtCoin, fmtPrice, fmtSignedUsd } from "@/lib/format";
+import { displayCoin, fmtCoin, fmtPrice, fmtSignedUsd, paperMarket } from "@/lib/format";
 import TokenIcon from "@/components/TokenIcon/TokenIcon";
 import { Bone } from "@/components/Skeleton/Skeleton";
 import styles from "./SleeveStrip.module.css";
@@ -67,7 +67,7 @@ export default function SleeveStrip({
             <span className={styles.top}>
               <span className={styles.name}>
                 <TokenIcon coin={sleeve.coin} />
-                <span className={styles.label}>{sleeve.label}</span>
+                <span className={styles.label}>{paperMarket(sleeve.coin, sleeve.label)}</span>
               </span>
               <span className={styles.mid}>{latest ? fmtPrice(latest.mid) : "-"}</span>
             </span>

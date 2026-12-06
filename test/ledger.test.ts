@@ -2,13 +2,13 @@ import { expect, test } from "bun:test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PAPER_WEEK_MS, loadPaperBook, parsePaperBook, pruneFills, savePaperBook, type PaperSleeve } from "../src/ledger";
+import { PAPER_YEAR_MS, loadPaperBook, parsePaperBook, pruneFills, savePaperBook, type PaperSleeve } from "../src/ledger";
 
-test("pruneFills keeps a week and drops older closes", () => {
+test("pruneFills keeps a year and drops older closes", () => {
   const now = 1_000_000_000_000;
   const fills = pruneFills([
-    { ts: now - PAPER_WEEK_MS - 1, side: "buy", price: 1, size: 1 },
-    { ts: now - PAPER_WEEK_MS, side: "sell", price: 2, size: 1, dir: "close", closedPnl: 1 },
+    { ts: now - PAPER_YEAR_MS - 1, side: "buy", price: 1, size: 1 },
+    { ts: now - PAPER_YEAR_MS, side: "sell", price: 2, size: 1, dir: "close", closedPnl: 1 },
     { ts: now, side: "buy", price: 3, size: 1, dir: "open" },
   ], now);
   expect(fills.map((f) => f.price)).toEqual([2, 3]);

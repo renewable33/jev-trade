@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const symbol = "ETHUSDT";
-const qty = "0.01";
+const qty = "0.015";
 const leverage = "5";
 const memoryPath = "data/binance-eth.json";
 
@@ -22,7 +22,7 @@ export type BinanceBook = {
   error: string | null;
   symbol: "ETHUSDT";
   leverage: "5";
-  qty: "0.01";
+  qty: "0.015";
   position: {
     side: "LONG" | "SHORT" | "FLAT";
     size: string;
@@ -54,7 +54,7 @@ const emptyBook = (error: string | null, ok = false): BinanceBook => ({
   error,
   symbol: "ETHUSDT",
   leverage: "5",
-  qty: "0.01",
+  qty: "0.015",
   position: { side: "FLAT", size: "0", entry: "0", mark: "0", leverage: "5", unrealized: "0" },
   trades: [],
   history: [],
@@ -89,7 +89,7 @@ export async function binanceBook(): Promise<BinanceBook> {
       error: null,
       symbol: "ETHUSDT",
       leverage: "5",
-      qty: "0.01",
+      qty: "0.015",
       position: {
         side: amt > 0 ? "LONG" : amt < 0 ? "SHORT" : "FLAT",
         size: String(Math.abs(amt)),
@@ -108,7 +108,7 @@ export async function binanceBook(): Promise<BinanceBook> {
   }
 }
 
-/** Market order for 0.01 ETHUSDT at 5x. Throws with Binance's message. Never prints the key. */
+/** Market order for 0.015 ETHUSDT at 5x. Throws with Binance's message. Never prints the key. */
 export async function sendEthUsdt(side: BinanceSide, reduceOnly = false): Promise<string> {
   const key = process.env.BINANCE_API_KEY?.trim() ?? "";
   const secret = process.env.BINANCE_API_SECRET?.trim() ?? "";

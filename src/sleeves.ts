@@ -64,6 +64,7 @@ export function loadSleeves(): SleeveConfig[] {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+  if (!listed.includes("ETH")) listed.push("ETH");
   const file = loadWalletKeys();
   const source = process.env.PRIVATE_KEY;
   return listed.map((coin, i) => {
@@ -72,7 +73,7 @@ export function loadSleeves(): SleeveConfig[] {
     return {
       coin,
       pair: coinPair(coin),
-      label: coin,
+      label: coin === "ETH" ? "ETHUSDT" : coin,
       privateKey: privateKey ? hexKey(privateKey) : undefined,
     };
   });

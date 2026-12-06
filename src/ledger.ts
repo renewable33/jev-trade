@@ -2,8 +2,8 @@ import { mkdirSync, renameSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { Side } from "./types";
 
-/** Closed trades and open paper size stay on disk for one week. */
-export const PAPER_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+/** Closed paper trades stay on disk for one year. Open size is not pruned. */
+export const PAPER_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 export const PAPER_BOOK_PATH = "/workspace/jev-trade/data/paper-book.json";
 
 export type PaperFill = {
@@ -34,7 +34,7 @@ export type PaperBookFile = {
 const empty = (): PaperBookFile => ({ savedAt: 0, sleeves: {} });
 
 export function pruneFills(fills: PaperFill[], now = Date.now()): PaperFill[] {
-  const cut = now - PAPER_WEEK_MS;
+  const cut = now - PAPER_YEAR_MS;
   return fills.filter((f) => f.ts >= cut && f.size > 0 && f.price > 0);
 }
 

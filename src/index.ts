@@ -38,7 +38,7 @@ const starters: Array<() => void> = [];
 
 for (const spec of specs) {
   let lastErr: unknown;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 8; attempt++) {
     try {
       const feed = new Feed(spec.coin);
       feed.onPrice = (book) => {
@@ -89,7 +89,8 @@ for (const spec of specs) {
       break;
     } catch (e) {
       lastErr = e;
-      await Bun.sleep(1000 * (attempt + 1));
+      const wait = /429/.test((lastErr as Error)?.message ?? "") ? 4000 * (attempt + 1) : 1000 * (attempt + 1);
+      await Bun.sleep(wait);
     }
   }
   if (lastErr) console.error(`sleeve ${spec.label} failed: ${(lastErr as Error).message}`);

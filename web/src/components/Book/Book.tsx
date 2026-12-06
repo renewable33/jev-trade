@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { BlockEvent, Meta, PricePoint, SleeveMeta } from "@/lib/types";
 import { closedLots, tapeFills } from "@/lib/fills";
 import { roePct } from "@/lib/pnl";
-import { displayCoin, fmtClock, fmtCoin, fmtPct, fmtPrice, fmtSignedUsd, fmtUsd, shortTx, txUrl } from "@/lib/format";
+import { fmtClock, fmtCoin, fmtPct, fmtPrice, fmtSignedUsd, fmtUsd, paperMarket, shortTx, txUrl } from "@/lib/format";
 import { Bone } from "@/components/Skeleton/Skeleton";
 import styles from "./Book.module.css";
 
@@ -108,7 +108,7 @@ export default function Book({
               className={allMarkets ? styles.scopeBtn : styles.scopeOn}
               onClick={() => setAllMarkets(false)}
             >
-              {displayCoin(selected)}
+              {paperMarket(selected)}
             </button>
             <button
               type="button"
@@ -170,7 +170,7 @@ export default function Book({
                     className={on ? styles.rowOn : undefined}
                     onClick={() => onSelect(sleeve.coin)}
                   >
-                    <td>{displayCoin(sleeve.coin)}</td>
+                    <td>{paperMarket(sleeve.coin, sleeve.label)}</td>
                     <td style={sideColor ? { color: sideColor } : undefined}>{side}</td>
                     <td>{open ? fmtCoin(pos!.size, sleeve.coin, 4) : "-"}</td>
                     <td>{open && pos?.entryPrice != null ? fmtPrice(pos.entryPrice) : "-"}</td>
@@ -245,7 +245,7 @@ export default function Book({
                   return (
                     <tr key={`${lot.coin}|${lot.key}`} onClick={() => onSelect(lot.coin)}>
                       <td>{fmtClock(lot.ts, true)}</td>
-                      <td>{displayCoin(lot.coin)}</td>
+                      <td>{paperMarket(lot.coin)}</td>
                       <td style={{ color: sideColor }}>{lot.side.toUpperCase()}</td>
                       <td>{fmtSize(lot.size)}</td>
                       <td>{lot.entry != null ? fmtPrice(lot.entry) : "-"}</td>
@@ -311,7 +311,7 @@ export default function Book({
                 return (
                   <tr key={`${fill.coin}|${fill.key}`} onClick={() => onSelect(fill.coin)}>
                     <td>{fmtClock(fill.ts, true)}</td>
-                    <td>{displayCoin(fill.coin)}</td>
+                    <td>{paperMarket(fill.coin)}</td>
                     <td style={{ color: sideColor }}>{fill.side.toUpperCase()}</td>
                     <td style={{ color: sideColor }}>{action}</td>
                     <td>{fmtPrice(fill.price)}</td>

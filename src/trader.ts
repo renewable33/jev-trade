@@ -1,3 +1,6 @@
+import { applyConfirm, confirmNeeded } from "./improve";
+import { readKronos } from "./kronos";
+import { sureOpen } from "./sure";
 import { config } from "./config";
 import { rememberedBinanceSide, rememberBinanceSide, sendEthUsdt, type BinanceSide } from "./binance";
 import { bpsBetween, rangeFilter, snapshotIndicators, venueFeatures } from "./indicators";
@@ -39,6 +42,14 @@ export class Trader {
   private totals: Totals = emptyTotals();
   private jevPauseUntil = 0;
   private lastLeverage: number | null = null;
+  private confirmKey = "";
+  private confirmN = 0;
+  private confirmNeed = 1;
+  private kronosAt = 0;
+  private sureNote = "";
+  /** One-shot flatten requested at startup. After it fires, the sleeve stays flat. */
+  private takeProfit = process.env.TAKE_PROFIT === "1";
+  private tookProfit = false;
   private binanceSide: BinanceSide | null = rememberedBinanceSide();
   private binanceTail: Promise<void> = Promise.resolve();
   onPersist: ((book: PaperSleeve) => void) | null = null;
@@ -126,12 +137,41 @@ export class Trader {
 
       this.syncFromVenue();
       const timing = { readMs: Math.round(readMs), loopMs: 0 };
+      if (this.takeProfit) {
+        timing.loopMs = Math.round(performance.now() - t0);
+        if (!this.tookProfit) {
+          this.tookProfit = true;
+          if (this.position.sz !== 0 && book.mid > 0) {
+            const side: Side = this.position.sz > 0 ? "sell" : "buy";
+            const locked = this.position.sz * (book.mid - this.entryPrice()!);
+            const quote: Quote = {
+              side,
+              price: book.mid,
+              size: Math.abs(this.position.sz),
+              txHash: null,
+              cancel: [],
+              status: "sim",
+              orderId: null,
+              capped: false,
+              reduceOnly: true,
+              taker: true,
+            };
+            this.simTakerFill(block, quote);
+            console.log(`${this.market.label} TAKE PROFIT ${side} ${quote.size} @ ${book.mid} pnl $${locked.toFixed(2)}`);
+          } else {
+            console.log(`${this.market.label} TAKE PROFIT flat`);
+          }
+        }
+        this.emit(block, book, { action: "hold", intent: "hold", bias: "long", leverage: 3, probabilities: { buy: 0, sell: 0, hold: 1, long: 0.5, short: 0.5, open: 0, close: 0 }, upIn10: 0.5, latencyMs: 0, inputTokens: 0 }, null, false, timing);
+        return;
+      }
       if (Date.now() < this.jevPauseUntil) {
         this.markLate(block, book);
         return;
       }
       try {
-        const decision = await this.model.decide(this.buildState(block, book));
+        const state = this.buildState(block, book);
+        const decision = this.gate(await this.model.decide(state), state);
         this.totals.decisions++;
         this.totals.jevUsd += (decision.inputTokens / 1e6) * config.jevUsdPerMTok;
         const plan = planQuote({
@@ -160,6 +200,39 @@ export class Trader {
     } finally {
       this.busy = false;
     }
+  }
+
+  /** A new open must already be clear of the range filter. Kronos does not decide it. */
+  private gate(decision: ModelDecision, state: TradeState): ModelDecision {
+    const view = readKronos(this.market.coin);
+    if (view && view.at !== this.kronosAt) {
+      this.kronosAt = view.at;
+      console.log(`${this.market.label} kronos next 30m ${view.bias} ${view.last} -> ${view.pred}`);
+    }
+    if (decision.intent === "open" && !sureOpen({
+      bias: decision.bias,
+      mid: state.mid,
+      filter: state.rangeFilter,
+    })) {
+      const note = decision.bias;
+      if (note !== this.sureNote) {
+        this.sureNote = note;
+        console.log(`${this.market.label} skip open, filter is not clear (${note})`);
+      }
+      decision = { ...decision, intent: "hold", action: "hold" };
+    } else if (decision.intent !== "open") {
+      this.sureNote = "";
+    }
+    const pnls = this.market.fillPrints.flatMap((f) => (typeof f.closedPnl === "number" ? [f.closedPnl] : []));
+    const need = confirmNeeded(pnls);
+    if (need !== this.confirmNeed) {
+      this.confirmNeed = need;
+      console.log(`${this.market.label} self-improve: wait ${need} tick${need === 1 ? "" : "s"} before the next flip`);
+    }
+    const gated = applyConfirm(decision, need, { key: this.confirmKey, n: this.confirmN });
+    this.confirmKey = gated.key;
+    this.confirmN = gated.n;
+    return gated.decision;
   }
 
   /** One Binance order per ETH position change. Holds send nothing. */
