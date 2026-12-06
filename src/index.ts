@@ -63,6 +63,7 @@ for (const spec of specs) {
       trader.attachTradeFeed(feed.trades);
       const saved = paper.sleeves[spec.coin];
       if (saved && (saved.sz !== 0 || saved.fills.length)) trader.restore(saved);
+      trader.publishCurrent();
       trader.onPersist = (row) => remember(spec.coin, row);
       market.onVenueFill = (p) => {
         server?.broadcastFill(spec.coin, 0, {

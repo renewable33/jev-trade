@@ -29,6 +29,7 @@
     "dev": "bun --watch run src/index.ts",
     "dev:web": "bun --cwd web run dev",
     "test": "bun test test",
-    "order": "bun run src/binance-order.ts"
+    "order": "bun run src/binance-order.ts",
+    "follow": "bun run src/follow-desk.ts"
   }
 }

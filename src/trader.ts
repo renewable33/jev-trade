@@ -2,6 +2,7 @@ import { applyConfirm, confirmNeeded } from "./improve";
 import { readKronos } from "./kronos";
 import { sureOpen } from "./sure";
 import { config } from "./config";
+import { deskSignal, publishEthSignal } from "./desk-signal";
 import { rememberedBinanceSide, rememberBinanceSide, sendEthUsdt, type BinanceSide } from "./binance";
 import { bpsBetween, rangeFilter, snapshotIndicators, venueFeatures } from "./indicators";
 import type { Market } from "./market";
@@ -52,6 +53,7 @@ export class Trader {
   private tookProfit = false;
   private binanceSide: BinanceSide | null = rememberedBinanceSide();
   private binanceTail: Promise<void> = Promise.resolve();
+  private signalId = "";
   onPersist: ((book: PaperSleeve) => void) | null = null;
 
   constructor(
@@ -183,6 +185,7 @@ export class Trader {
         timing.loopMs = Math.round(performance.now() - t0);
         this.emit(block, book, decision, null, false, timing);
         this.followBinance(decision.intent, decision.bias);
+        this.noteSignal(decision.intent, decision.bias);
         if (plan) this.enqueueQuote(block, decision, plan, book);
         else this.enqueueStandDown();
       } catch (e) {
@@ -233,6 +236,30 @@ export class Trader {
     this.confirmKey = gated.key;
     this.confirmN = gated.n;
     return gated.decision;
+  }
+
+  /** Current ETH paper side, once, so Termux can copy it. The id does not change on restart. */
+  publishCurrent() {
+    if (process.env.PUBLISH_ETH_SIGNAL !== "1" || this.market.coin !== "ETH") return;
+    const ts = [...this.market.fillPrints].reverse().find((f) => f.dir === "open")?.ts ?? this.market.fillPrints.at(-1)?.ts ?? 0;
+    const signal = deskSignal({
+      intent: this.position.sz === 0 ? "hold" : "open",
+      bias: this.position.sz < 0 ? "short" : "long",
+      sz: this.position.sz,
+      at: ts,
+    });
+    if (!signal) return;
+    this.signalId = signal.id;
+    void publishEthSignal(signal).catch((e) => console.error(`eth signal: ${(e as Error).message}`));
+  }
+
+  /** Tell Termux about an ETH open or close. Holds publish nothing. */
+  private noteSignal(intent: "open" | "close" | "hold", bias: "long" | "short") {
+    if (process.env.PUBLISH_ETH_SIGNAL !== "1" || this.market.coin !== "ETH") return;
+    const signal = deskSignal({ intent, bias, sz: this.position.sz });
+    if (!signal || signal.id === this.signalId) return;
+    this.signalId = signal.id;
+    void publishEthSignal(signal).catch((e) => console.error(`eth signal: ${(e as Error).message}`));
   }
 
   /** One Binance order per ETH position change. Holds send nothing. */
