@@ -41,12 +41,10 @@ export function openSignal(sz: number, openedAt: number): DeskSignal | null {
   return { id: `${openedAt}-open-${side}`, at: openedAt, intent: "open", bias, side, reduce: false };
 }
 
-/** Close a position that is not the signal, then open the signal. Already matching sends nothing. */
+/** On a new signal: close whatever is open, then open the signal. A close signal does not reopen. */
 export function syncSteps(amt: number, signal: Pick<DeskSignal, "side" | "reduce">): Array<{ side: BinanceSide; reduce: boolean; qty: string }> {
   const have = amt > 1e-8 ? "BUY" : amt < -1e-8 ? "SELL" : null;
   const want = signal.reduce ? null : signal.side;
-  const same = have === want && (want === null || Math.abs(Math.abs(amt) - Number(qty)) < 0.0005);
-  if (same) return [];
   const steps: Array<{ side: BinanceSide; reduce: boolean; qty: string }> = [];
   if (have) steps.push({ side: have === "BUY" ? "SELL" : "BUY", reduce: true, qty: Math.abs(amt).toFixed(3) });
   if (want) steps.push({ side: want, reduce: false, qty });

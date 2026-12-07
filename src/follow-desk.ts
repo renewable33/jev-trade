@@ -33,17 +33,13 @@ async function remoteSignal(): Promise<DeskSignal | null> {
 
 async function once() {
   const signal = await remoteSignal();
-  if (!signal) return;
+  if (!signal || signal.id === lastId()) return;
   const steps = syncSteps(await ethPositionAmt(), signal);
-  if (!steps.length) {
-    remember(signal.id);
-    return;
-  }
   for (const step of steps) console.log(await sendEthUsdt(step.side, step.reduce, step.qty));
   remember(signal.id);
 }
 
-console.log("follow desk. Close ETH if it does not match, then open the signal. Every 60s. Ctrl+C to stop.");
+console.log("follow desk. A new signal closes the open ETH position, then opens the new one. Every 60s. Ctrl+C to stop.");
 for (;;) {
   try {
     await once();

@@ -16,12 +16,18 @@ test("close of a short buys to reduce", () => {
   expect(deskSignal({ intent: "close", bias: "long", sz: 0 })).toBeNull();
 });
 
-test("a different open position is closed before the signal opens", () => {
-  expect(syncSteps(0.015, { side: "SELL", reduce: false })).toEqual([
-    { side: "SELL", reduce: true, qty: "0.015" },
+test("a new signal closes the old position before it opens", () => {
+  expect(syncSteps(-0.015, { side: "BUY", reduce: false })).toEqual([
+    { side: "BUY", reduce: true, qty: "0.015" },
+    { side: "BUY", reduce: false, qty: "0.015" },
+  ]);
+  expect(syncSteps(-0.015, { side: "SELL", reduce: false })).toEqual([
+    { side: "BUY", reduce: true, qty: "0.015" },
     { side: "SELL", reduce: false, qty: "0.015" },
   ]);
-  expect(syncSteps(-0.015, { side: "SELL", reduce: false })).toEqual([]);
+  expect(syncSteps(0, { side: "SELL", reduce: false })).toEqual([
+    { side: "SELL", reduce: false, qty: "0.015" },
+  ]);
   expect(syncSteps(-0.03, { side: "BUY", reduce: true })).toEqual([
     { side: "BUY", reduce: true, qty: "0.030" },
   ]);
