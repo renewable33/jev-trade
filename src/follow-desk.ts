@@ -1,4 +1,3 @@
-import { execFile } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { sendEthUsdt, type BinanceSide } from "./binance";
 import type { DeskSignal } from "./desk-signal";
@@ -6,15 +5,6 @@ import type { DeskSignal } from "./desk-signal";
 const memoryPath = "data/followed-signal.json";
 const pollMs = 60_000;
 const url = "https://api.github.com/repos/renewable33/jev-trade/contents/data/eth-signal.json";
-
-function exec(cmd: string, args: string[]): Promise<string> {
-  return new Promise((resolve, reject) => {
-    execFile(cmd, args, { timeout: 25_000 }, (err, stdout, stderr) => {
-      if (err) reject(new Error((stderr || stdout || err.message).slice(0, 180)));
-      else resolve(stdout);
-    });
-  });
-}
 
 function lastId(): string {
   try {
@@ -31,8 +21,11 @@ function remember(id: string) {
 }
 
 async function remoteSignal(): Promise<DeskSignal | null> {
-  const text = await exec("curl", ["-fsSL", "-H", "Accept: application/vnd.github.raw", "-H", "Cache-Control: no-cache", url]);
-  const raw = JSON.parse(text) as DeskSignal;
+  const res = await fetch(url, {
+    headers: { Accept: "application/vnd.github.raw", "Cache-Control": "no-cache" },
+  });
+  if (!res.ok) throw new Error(`signal http ${res.status}`);
+  const raw = await res.json() as DeskSignal;
   if (raw.side !== "BUY" && raw.side !== "SELL") return null;
   if (!raw.id) return null;
   return raw;
@@ -47,7 +40,7 @@ async function once() {
   remember(signal.id);
 }
 
-console.log("follow desk ETH signal every 60s. One live order per new signal. Ctrl+C to stop.");
+console.log("follow desk ETH signal every 60s. No git. Ctrl+C to stop.");
 for (;;) {
   try {
     await once();
