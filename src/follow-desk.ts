@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { sendEthUsdt, type BinanceSide } from "./binance";
-import type { DeskSignal } from "./desk-signal";
+import { ethPositionAmt, sendEthUsdt } from "./binance";
+import { syncSteps, type DeskSignal } from "./desk-signal";
 
 const memoryPath = "data/followed-signal.json";
 const pollMs = 60_000;
@@ -34,13 +34,16 @@ async function remoteSignal(): Promise<DeskSignal | null> {
 async function once() {
   const signal = await remoteSignal();
   if (!signal) return;
-  if (signal.id === lastId()) return;
-  const side = signal.side as BinanceSide;
-  console.log(await sendEthUsdt(side, signal.reduce));
+  const steps = syncSteps(await ethPositionAmt(), signal);
+  if (!steps.length) {
+    remember(signal.id);
+    return;
+  }
+  for (const step of steps) console.log(await sendEthUsdt(step.side, step.reduce, step.qty));
   remember(signal.id);
 }
 
-console.log("follow desk ETH signal every 60s. No git. Ctrl+C to stop.");
+console.log("follow desk. Close ETH if it does not match, then open the signal. Every 60s. Ctrl+C to stop.");
 for (;;) {
   try {
     await once();

@@ -108,8 +108,8 @@ export async function binanceBook(): Promise<BinanceBook> {
   }
 }
 
-/** Market order for 0.015 ETHUSDT at 5x. Throws with Binance's message. Never prints the key. */
-export async function sendEthUsdt(side: BinanceSide, reduceOnly = false): Promise<string> {
+/** Market order for 0.015 ETHUSDT at 5x. A close can pass the open size. Throws with Binance's message. Never prints the key. */
+export async function sendEthUsdt(side: BinanceSide, reduceOnly = false, quantity = qty): Promise<string> {
   const key = process.env.BINANCE_API_KEY?.trim() ?? "";
   const secret = process.env.BINANCE_API_SECRET?.trim() ?? "";
   if (!key || !secret) throw new Error("BINANCE_API_KEY or BINANCE_API_SECRET is empty");
@@ -125,12 +125,23 @@ export async function sendEthUsdt(side: BinanceSide, reduceOnly = false): Promis
     symbol,
     side,
     type: "MARKET",
-    quantity: qty,
+    quantity,
     recvWindow: "5000",
     ...(reduceOnly ? { reduceOnly: "true" } : {}),
   }) as { orderId?: number; status?: string; executedQty?: string; avgPrice?: string };
   bookCache = null;
-  return `binance ${reduceOnly ? "close " : ""}${side} ${qty} ${symbol} ${leverage}x id ${parsed.orderId ?? "?"} status ${parsed.status ?? "?"} filled ${parsed.executedQty ?? "?"} avg ${parsed.avgPrice ?? "?"}`;
+  return `binance ${reduceOnly ? "close " : ""}${side} ${quantity} ${symbol} ${leverage}x id ${parsed.orderId ?? "?"} status ${parsed.status ?? "?"} filled ${parsed.executedQty ?? "?"} avg ${parsed.avgPrice ?? "?"}`;
+}
+
+/** Signed position size. Positive is long, negative is short, zero is flat. */
+export async function ethPositionAmt(): Promise<number> {
+  const key = process.env.BINANCE_API_KEY?.trim() ?? "";
+  const secret = process.env.BINANCE_API_SECRET?.trim() ?? "";
+  if (!key || !secret) throw new Error("BINANCE_API_KEY or BINANCE_API_SECRET is empty");
+  const risk = await signed("GET", key, secret, "/fapi/v2/positionRisk", { symbol });
+  const rows = Array.isArray(risk) ? risk as Record<string, string>[] : [];
+  const row = rows.find((r) => r.symbol === symbol) ?? rows[0];
+  return Number(row?.positionAmt ?? 0);
 }
 
 async function setEthLeverage(key: string, secret: string) {
