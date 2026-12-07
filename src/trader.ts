@@ -2,7 +2,7 @@ import { applyConfirm, confirmNeeded } from "./improve";
 import { readKronos } from "./kronos";
 import { sureOpen } from "./sure";
 import { config } from "./config";
-import { deskSignal, publishEthSignal } from "./desk-signal";
+import { deskSignal, flatSignal, publishEthSignal } from "./desk-signal";
 import { rememberedBinanceSide, rememberBinanceSide, sendEthUsdt, type BinanceSide } from "./binance";
 import { bpsBetween, rangeFilter, snapshotIndicators, venueFeatures } from "./indicators";
 import type { Market } from "./market";
@@ -242,12 +242,14 @@ export class Trader {
   publishCurrent() {
     if (process.env.PUBLISH_ETH_SIGNAL !== "1" || this.market.coin !== "ETH") return;
     const ts = [...this.market.fillPrints].reverse().find((f) => f.dir === "open")?.ts ?? this.market.fillPrints.at(-1)?.ts ?? 0;
-    const signal = deskSignal({
-      intent: this.position.sz === 0 ? "hold" : "open",
-      bias: this.position.sz < 0 ? "short" : "long",
-      sz: this.position.sz,
-      at: ts,
-    });
+    const signal = Math.abs(this.position.sz) < 1e-12
+      ? flatSignal(ts)
+      : deskSignal({
+        intent: "open",
+        bias: this.position.sz < 0 ? "short" : "long",
+        sz: this.position.sz,
+        at: ts,
+      });
     if (!signal) return;
     this.signalId = signal.id;
     void publishEthSignal(signal).catch((e) => console.error(`eth signal: ${(e as Error).message}`));

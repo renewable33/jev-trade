@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { deskSignal, openSignal, syncSteps } from "../src/desk-signal";
+import { deskSignal, flatSignal, openSignal, syncSteps } from "../src/desk-signal";
 
 test("open short is one sell, and the same open keeps its id", () => {
   const a = deskSignal({ intent: "open", bias: "short", sz: 0, at: 10 });
@@ -14,6 +14,12 @@ test("close of a short buys to reduce", () => {
   });
   expect(deskSignal({ intent: "hold", bias: "long", sz: -0.02 })).toBeNull();
   expect(deskSignal({ intent: "close", bias: "long", sz: 0 })).toBeNull();
+});
+
+test("a flat signal only closes", () => {
+  expect(syncSteps(-0.015, flatSignal(1))).toEqual([
+    { side: "BUY", reduce: true, qty: "0.015" },
+  ]);
 });
 
 test("a new signal closes the old position before it opens", () => {
@@ -32,3 +38,4 @@ test("a new signal closes the old position before it opens", () => {
     { side: "BUY", reduce: true, qty: "0.030" },
   ]);
 });
+

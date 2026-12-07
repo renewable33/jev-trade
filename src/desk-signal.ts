@@ -33,7 +33,10 @@ export function deskSignal(o: {
   return { id: `${at}-close-${side}`, at, intent: "close", bias, side, reduce: true };
 }
 
-/** Current paper side, so a follower can catch up. The id stays put across restarts. */
+/** A flat book. The follower closes Binance and does not open. */
+export function flatSignal(at: number): DeskSignal {
+  return { id: `${at}-flat`, at, intent: "close", bias: "long", side: "BUY", reduce: true };
+}
 export function openSignal(sz: number, openedAt: number): DeskSignal | null {
   if (!(Math.abs(sz) > 1e-12)) return null;
   const side: BinanceSide = sz < 0 ? "SELL" : "BUY";

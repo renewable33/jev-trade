@@ -4,7 +4,10 @@ import { syncSteps, type DeskSignal } from "./desk-signal";
 
 const memoryPath = "data/followed-signal.json";
 const pollMs = 60_000;
-const url = "https://api.github.com/repos/renewable33/jev-trade/contents/data/eth-signal.json";
+const urls = [
+  "https://raw.githubusercontent.com/renewable33/jev-trade/main/data/eth-signal.json",
+  "https://api.github.com/repos/renewable33/jev-trade/contents/data/eth-signal.json",
+];
 
 function lastId(): string {
   try {
@@ -21,14 +24,21 @@ function remember(id: string) {
 }
 
 async function remoteSignal(): Promise<DeskSignal | null> {
-  const res = await fetch(url, {
-    headers: { Accept: "application/vnd.github.raw", "Cache-Control": "no-cache" },
-  });
-  if (!res.ok) throw new Error(`signal http ${res.status}`);
-  const raw = await res.json() as DeskSignal;
-  if (raw.side !== "BUY" && raw.side !== "SELL") return null;
-  if (!raw.id) return null;
-  return raw;
+  let last = "signal unavailable";
+  for (const url of urls) {
+    const res = await fetch(url, {
+      headers: { Accept: "application/vnd.github.raw", "User-Agent": "jev-trade-follow" },
+    });
+    if (!res.ok) {
+      last = `signal http ${res.status}`;
+      continue;
+    }
+    const raw = await res.json() as DeskSignal;
+    if (raw.side !== "BUY" && raw.side !== "SELL") return null;
+    if (!raw.id) return null;
+    return raw;
+  }
+  throw new Error(last);
 }
 
 async function once() {
